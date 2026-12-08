@@ -31,7 +31,7 @@ We are actively pursuing opportunities as a defense contractor, with self-attest
 
 We are registered in SAM.gov and eager to engage in DoW opportunities, including small business set-asides. For detailed compliance artifacts, capability statements, or to discuss potential partnerships or sponsorships, contact us at [contact@oneleighton.cloud](mailto:contact@oneleighton.cloud). We welcome RFIs, RFPs, or DD Form 254 sponsorships to advance toward classified work.
 
-*Compliance summary last updated: October 7, 2026*
+*Compliance summary last updated: December 8, 2026*
 
 ---
 
@@ -155,7 +155,7 @@ If you are a copyright owner (or authorized to act on behalf of one), report all
 
 Enforcement of this policy supports our commitment to ethical innovation in defense and super intelligence technologies. For questions, contact [contact@oneleighton.cloud](mailto:contact@oneleighton.cloud).
 
-*Program terms last updated: October 7, 2026*
+*Program terms last updated: December 8, 2026*
 
 © 2027 Leighton Dynamica and Subsidiaries. All Rights Reserved.
 
