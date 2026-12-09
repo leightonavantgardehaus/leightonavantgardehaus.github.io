@@ -12,7 +12,7 @@
   <body>
     <div class="container-lg px-3 my-5 markdown-body">
 
-<!-- IQX watch: start -->
+      <!-- IQX watch: start -->
       <canvas id="network-canvas" aria-hidden="true"></canvas>
 <style>
   #network-canvas {
@@ -274,26 +274,13 @@
     position:absolute; left:0; right:0; top:0; display:block;
   }
 
-  /* Hour hand: Mercedes style, two-tone teal, lume ring with a three-spoke star */
+  /* Hour hand: two-tone teal bar */
   .hour { width:16px; height:56px; margin:-56px 0 0 -8px; }
   .hour span {
     bottom:-8px;   /* 8px tail past the pivot */
     background: linear-gradient(90deg, #8ffcec 0 50%, #16a08f 50% 100%);
-    -webkit-mask:
-      radial-gradient(circle at 8px 8px, #000 7.5px, transparent 8px),
-      linear-gradient(#000, #000) 5px 8px / 6px 56px no-repeat;
-            mask:
-      radial-gradient(circle at 8px 8px, #000 7.5px, transparent 8px),
-      linear-gradient(#000, #000) 5px 8px / 6px 56px no-repeat;
-  }
-  .hour::after {
-    content:""; position:absolute; left:3px; top:3px; width:10px; height:10px;
-    border-radius:50%;
-    background: conic-gradient(from -9deg,
-      #0e6f63 0 18deg, #eafff9 18deg 120deg,
-      #0e6f63 120deg 138deg, #eafff9 138deg 240deg,
-      #0e6f63 240deg 258deg, #eafff9 258deg 360deg);
-    box-shadow: inset 0 0 2px rgba(61,240,214,.9);
+    -webkit-mask: linear-gradient(#000, #000) 5px 0 / 6px 100% no-repeat;
+            mask: linear-gradient(#000, #000) 5px 0 / 6px 100% no-repeat;
   }
 
   /* Minute hand: sword with a center ridge and a lume strip */
@@ -309,16 +296,20 @@
     clip-path: polygon(50% 0, 100% 5px, 100% 100%, 0 100%, 0 5px);
   }
 
-  /* Second hand: yellow needle, lume lollipop, counterweight tail */
+  /* Second hand: yellow needle, three-spoke star medallion, counterweight tail */
   .second {
     width:2px; height:88px; margin:-88px 0 0 -1px;
     background:var(--yellow); z-index: 8;
   }
   .second::before {
-    content:""; position:absolute; left:50%; top:18px;
-    width:8px; height:8px; margin-left:-4px;
-    border-radius:50%; background: radial-gradient(circle at 40% 35%, #fff, #c9fff4 70%);
-    box-shadow:0 0 0 2px var(--teal);
+    content:""; position:absolute; left:50%; top:15px;
+    width:12px; height:12px; margin-left:-6px;
+    border-radius:50%;
+    background: conic-gradient(from -9deg,
+      #0e6f63 0 18deg, #eafff9 18deg 120deg,
+      #0e6f63 120deg 138deg, #eafff9 138deg 240deg,
+      #0e6f63 240deg 258deg, #eafff9 258deg 360deg);
+    box-shadow: 0 0 0 1.5px var(--yellow), inset 0 0 2px rgba(61,240,214,.9);
   }
   .second::after {
     content:""; position:absolute; left:50%; bottom:-14px;
