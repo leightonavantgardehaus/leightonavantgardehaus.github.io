@@ -128,6 +128,10 @@
     --teal:#3df0d6;
     --gray:#9b9b9b;
     --alert-red:#ff4a4a;
+    --s:.75;   /* watch size: 1 = full size, .75 = 25% smaller */
+    transform: scale(var(--s));
+    transform-origin: top center;
+    margin-bottom: calc(280px * (var(--s) - 1));   /* removes the empty space the shrink leaves below */
     width:280px; height:280px; position:relative;
     font-family: "Courier New", Courier, monospace;
     overflow: hidden;
