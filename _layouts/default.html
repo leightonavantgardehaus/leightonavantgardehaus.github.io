@@ -274,13 +274,12 @@
     position:absolute; left:0; right:0; top:0; display:block;
   }
 
-  /* Hour hand: two-tone teal bar */
+  /* Hour hand: two-tone teal spear with a pointed tip */
   .hour { width:16px; height:56px; margin:-56px 0 0 -8px; }
   .hour span {
     bottom:-8px;   /* 8px tail past the pivot */
     background: linear-gradient(90deg, #8ffcec 0 50%, #16a08f 50% 100%);
-    -webkit-mask: linear-gradient(#000, #000) 5px 0 / 6px 100% no-repeat;
-            mask: linear-gradient(#000, #000) 5px 0 / 6px 100% no-repeat;
+    clip-path: polygon(8px 0, 12px 14px, 11px 64px, 5px 64px, 4px 14px);
   }
 
   /* Minute hand: sword with a center ridge and a lume strip */
