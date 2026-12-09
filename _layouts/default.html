@@ -97,8 +97,36 @@
   }
 
   resize();
-  window.addEventListener("resize", resize);
+  window.addEventListener("resize", function () {
+    var vv = window.visualViewport;
+    if (vv && vv.scale > 1.01) return;   // pinch-zoom shouldn't rebuild the mesh
+    resize();
+  });
   requestAnimationFrame(frame);
+})();
+</script>
+
+<script>
+/* PINCH-ZOOM FIX: while the page is zoomed, keep the mesh covering what is on screen
+   (fixed elements otherwise stay on the layout viewport and get cut off or magnified) */
+(function () {
+  var net = document.getElementById("network-canvas");
+  var vv = window.visualViewport;
+  if (!net || !vv) return;
+  net.style.transformOrigin = "0 0";
+  var queued = false;
+  function fit() {
+    queued = false;
+    if (vv.scale > 1.01) {
+      net.style.transform = "translate(" + vv.offsetLeft + "px," + vv.offsetTop + "px) scale(" + (1 / vv.scale) + ")";
+    } else {
+      net.style.transform = "";
+    }
+  }
+  function queue() { if (!queued) { queued = true; requestAnimationFrame(fit); } }
+  vv.addEventListener("resize", queue);
+  vv.addEventListener("scroll", queue);
+  fit();
 })();
 </script>
 
@@ -455,10 +483,13 @@
     if (this.canvas !== net) return;
 
     var r = watch.getBoundingClientRect();
-    cx = r.left + r.width / 2;
-    cy = r.top + r.height / 2;
-    on = r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
-    RANGE = dial.getBoundingClientRect().width / 2;
+    var vv = window.visualViewport, z = vv && vv.scale > 1.01;      // pinch-zoom: the mesh canvas is counter-scaled
+    var zs = z ? vv.scale : 1, zx = z ? vv.offsetLeft : 0, zy = z ? vv.offsetTop : 0;
+    var vr = z ? vv.offsetLeft + vv.width : window.innerWidth, vb = z ? vv.offsetTop + vv.height : window.innerHeight;
+    cx = (r.left + r.width / 2 - zx) * zs;
+    cy = (r.top + r.height / 2 - zy) * zs;
+    on = r.bottom > zy && r.top < vb && r.right > zx && r.left < vr;
+    RANGE = dial.getBoundingClientRect().width / 2 * zs;
     if (!on) return;
 
     var lag = watch.classList.contains("high-latency");
@@ -601,7 +632,7 @@
     ctx.globalCompositeOperation = "destination-over";                    // paints behind the mesh and radar
     ctx.font = "9px 'Courier New', monospace";
     ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(20,70,95,0.22)";
+    ctx.fillStyle = "rgba(20,70,95,0.13)";
     for (i = 0; i < CONS.length; i++) {
       c = CONS[i];
       pts = c.s.map(at);
@@ -621,9 +652,9 @@
       stars.moveTo(a[0] + 1.1, a[1]); stars.arc(a[0], a[1], 1.1, 0, TAU);
     }
     ctx.lineWidth = 0.8;
-    ctx.strokeStyle = "rgba(20,70,95,0.17)";
+    ctx.strokeStyle = "rgba(20,70,95,0.10)";
     ctx.stroke(lines);
-    ctx.fillStyle = "rgba(20,70,95,0.5)";
+    ctx.fillStyle = "rgba(20,70,95,0.30)";
     ctx.fill(stars);
     ctx.restore();
   }
@@ -633,7 +664,7 @@
   P.clearRect = function () {
     prevClear.apply(this, arguments);
     if (this.canvas !== net) return;
-    drawSky(this, window.innerWidth, window.innerHeight);
+    drawSky(this, net.clientWidth, net.clientHeight);
   };
 })();
 </script>
