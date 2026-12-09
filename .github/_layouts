@@ -12,7 +12,7 @@
   <body>
     <div class="container-lg px-3 my-5 markdown-body">
 
-<!-- IQX watch: start -->
+   <!-- IQX watch: start -->
       <canvas id="network-canvas" aria-hidden="true"></canvas>
 <style>
   #network-canvas {
