@@ -548,18 +548,16 @@
 </script>
 
 <script>
-/* SCROLL AS SIGNAL + SKY BEHIND THE MESH
+/* SKY BEHIND THE MESH
    Hooks the network canvas the same way the radar does. Nothing else is touched. */
 (function () {
   var watch = document.getElementById("iqx-watch");
   var net = document.getElementById("network-canvas");
   var P = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
-  if (!watch || !net || !P || P.__iqxSignal) return;
-  P.__iqxSignal = true;
+  if (!watch || !net || !P || P.__iqxSky) return;
+  P.__iqxSky = true;
 
-  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var LABELS = true;            // false hides the faint constellation names
-  var CONE = 0.9;               // how wide the wavefront fans toward the reading point (radians)
   var TAU = Math.PI * 2, RAD = Math.PI / 180;
 
   /* ---------- SKY: real stars as [RA deg, Dec deg], seen facing north ---------- */
@@ -630,112 +628,13 @@
     ctx.restore();
   }
 
-  /* ---------- SIGNAL: a wavefront from the watch to the point being read ---------- */
-  var waves = [], last = 0;
-  var cur = { ox: 0, oy: 0, tx: 0, ty: 0, dir: 0, lag: false };
-
-  function spawn(power) {
-    if (still || waves.length > 6) return;
-    var r = watch.getBoundingClientRect();
-    var d = Math.hypot(window.innerWidth / 2 - (r.left + r.width / 2), window.innerHeight * 0.45 - (r.top + r.height / 2));
-    waves.push({ r: 0, speed: Math.max(900, d / 1.3), a: power, bloom: false, max: 0, alpha: 0 });
-  }
-
-  function step(now) {
-    var dt = Math.min(0.05, (now - last) / 1000 || 0);
-    last = now;
-    var r = watch.getBoundingClientRect();
-    cur.ox = r.left + r.width / 2;
-    cur.oy = r.top + r.height / 2;
-    cur.tx = window.innerWidth / 2;
-    cur.ty = window.innerHeight * 0.45;          // the "reading point"
-    cur.dir = Math.atan2(cur.ty - cur.oy, cur.tx - cur.ox);
-    cur.lag = watch.classList.contains("high-latency");
-    var dist = Math.hypot(cur.tx - cur.ox, cur.ty - cur.oy);
-    for (var i = waves.length - 1; i >= 0; i--) {
-      var wv = waves[i];
-      wv.r += wv.speed * dt;
-      if (!wv.bloom && wv.r >= dist) { wv.bloom = true; wv.r = 0; wv.speed = 260; wv.max = 120; }   // arrival: ripple
-      else if (wv.bloom && wv.r >= wv.max) { waves.splice(i, 1); continue; }
-      wv.alpha = wv.bloom ? wv.a * (1 - wv.r / wv.max) : wv.a * Math.min(1, wv.r / 140);
-    }
-  }
-
-  function drawWaves(ctx) {
-    if (!waves.length) return;
-    var col = cur.lag ? "255,74,74" : "61,240,214";
-    ctx.save();
-    ctx.lineCap = "round";
-    for (var i = 0; i < waves.length; i++) {
-      var wv = waves[i], p, k, span;
-      if (wv.bloom) {
-        p = new Path2D(); p.arc(cur.tx, cur.ty, Math.max(wv.r, 0.1), 0, TAU);
-        ctx.lineWidth = 30; ctx.strokeStyle = "rgba(" + col + "," + (0.07 * wv.alpha) + ")"; ctx.stroke(p);
-        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(" + col + "," + (0.55 * wv.alpha) + ")"; ctx.stroke(p);
-      } else {
-        for (k = 0; k < 3; k++) {
-          span = CONE * (1 - k * 0.3);
-          p = new Path2D(); p.arc(cur.ox, cur.oy, wv.r, cur.dir - span, cur.dir + span);
-          ctx.lineWidth = 54 - k * 18; ctx.strokeStyle = "rgba(" + col + "," + (0.045 * wv.alpha) + ")"; ctx.stroke(p);
-        }
-        p = new Path2D(); p.arc(cur.ox, cur.oy, wv.r, cur.dir - CONE * 0.7, cur.dir + CONE * 0.7);
-        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(" + col + "," + (0.5 * wv.alpha) + ")"; ctx.stroke(p);
-      }
-    }
-    ctx.restore();
-  }
-
-  /* once per frame: advance the waves, draw them, then slide the sky in behind everything */
-  var prevClear = P.clearRect, prevArc = P.arc;
+  /* once per frame: slide the sky in behind the mesh and radar */
+  var prevClear = P.clearRect;
   P.clearRect = function () {
     prevClear.apply(this, arguments);
     if (this.canvas !== net) return;
-    step(performance.now());
-    drawWaves(this);
     drawSky(this, window.innerWidth, window.innerHeight);
   };
-
-  /* mesh nodes that sit on a wavefront light up (same trick as the radar) */
-  P.arc = function (x, y, rad) {
-    prevArc.apply(this, arguments);
-    if (rad !== 1.25 || !waves.length || this.canvas !== net) return;
-    var k = 0, i, wv, d, band, off, kk, dth;
-    for (i = 0; i < waves.length; i++) {
-      wv = waves[i];
-      if (wv.bloom) { d = Math.hypot(x - cur.tx, y - cur.ty); band = 40; }
-      else { d = Math.hypot(x - cur.ox, y - cur.oy); band = 70; }
-      off = Math.abs(d - wv.r);
-      if (off > band) continue;
-      kk = 1 - off / band; kk *= kk;
-      if (!wv.bloom) {
-        dth = Math.abs(Math.atan2(y - cur.oy, x - cur.ox) - cur.dir);
-        if (dth > Math.PI) dth = TAU - dth;
-        if (dth >= CONE) continue;
-        kk *= 1 - dth / CONE;
-      }
-      kk *= wv.alpha;
-      if (kk > k) k = kk;
-    }
-    if (k < 0.04) return;
-    var R = 5 + 12 * k, col = cur.lag ? "255,74,74" : "61,240,214";
-    var g = this.createRadialGradient(x, y, 0, x, y, R);
-    g.addColorStop(0, "rgba(" + col + "," + (0.9 * k) + ")");
-    g.addColorStop(1, "rgba(" + col + ",0)");
-    var halo = new Path2D(); halo.arc(x, y, R, 0, TAU);
-    this.save(); this.fillStyle = g; this.fill(halo); this.restore();
-  };
-
-  /* a pulse every ~140px of scrolling, plus one on load */
-  var lastY = window.pageYOffset || 0, acc = 0, lastSpawn = 0;
-  window.addEventListener("scroll", function () {
-    var y = window.pageYOffset || 0, now = performance.now();
-    acc += Math.abs(y - lastY); lastY = y;
-    if (acc > 140 && now - lastSpawn > 240) {
-      spawn(Math.min(1, 0.5 + acc / 1500));
-      acc = 0; lastSpawn = now;
-    }
-  }, { passive: true });
-  setTimeout(function () { spawn(0.8); }, 900);
 })();
 </script>
 
