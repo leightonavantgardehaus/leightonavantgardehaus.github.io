@@ -548,6 +548,198 @@
 </script>
 
 <script>
+/* SCROLL AS SIGNAL + SKY BEHIND THE MESH
+   Hooks the network canvas the same way the radar does. Nothing else is touched. */
+(function () {
+  var watch = document.getElementById("iqx-watch");
+  var net = document.getElementById("network-canvas");
+  var P = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (!watch || !net || !P || P.__iqxSignal) return;
+  P.__iqxSignal = true;
+
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var LABELS = true;            // false hides the faint constellation names
+  var CONE = 0.9;               // how wide the wavefront fans toward the reading point (radians)
+  var TAU = Math.PI * 2, RAD = Math.PI / 180;
+
+  /* ---------- SKY: real stars as [RA deg, Dec deg], seen facing north ---------- */
+  var CONS = [
+    { n: "URSA MAJOR", s: [[165.93,61.75],[165.46,56.38],[178.46,53.69],[183.86,57.03],[193.51,55.96],[200.98,54.93],[206.89,49.31]],
+      e: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]] },
+    { n: "URSA MINOR", s: [[37.95,89.26],[263.05,86.59],[251.49,82.04],[236.01,77.79],[244.38,75.76],[230.18,71.83],[222.68,74.16]],
+      e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]] },
+    { n: "CASSIOPEIA", s: [[2.29,59.15],[10.13,56.54],[14.18,60.72],[21.45,60.24],[28.60,63.67]],
+      e: [[0,1],[1,2],[2,3],[3,4]] },
+    { n: "CEPHEUS", s: [[319.64,62.59],[322.16,70.56],[354.84,77.63],[342.42,66.20],[332.71,58.20]],
+      e: [[0,1],[1,2],[2,3],[3,4],[4,0]] },
+    { n: "ORION", s: [[88.79,7.41],[81.28,6.35],[83.00,-0.30],[84.05,-1.20],[85.19,-1.94],[86.94,-9.67],[78.63,-8.20],[83.78,9.93]],
+      e: [[7,0],[7,1],[0,4],[1,2],[2,3],[3,4],[4,5],[2,6]] },
+    { n: "CYGNUS", s: [[310.36,45.28],[305.56,40.26],[292.68,27.96],[311.55,33.97],[296.24,45.13]],
+      e: [[0,1],[1,2],[4,1],[1,3]] },
+    { n: "LYRA", s: [[279.23,38.78],[281.19,37.61],[283.63,36.90],[284.74,32.69],[282.52,33.36]],
+      e: [[0,1],[1,2],[2,3],[3,4],[4,1]] }
+  ];
+  // lone bright stars: Capella, Castor, Pollux, Aldebaran, Arcturus, Procyon, Altair, Regulus, Mirfak
+  var FIELD = [[79.17,46.0],[113.65,31.89],[116.33,28.03],[68.98,16.51],[213.92,19.18],[114.83,5.22],[297.70,8.87],[152.09,11.97],[51.08,49.86]];
+
+  // local sidereal angle: Greenwich sidereal time plus longitude (estimated from the visitor's time zone)
+  function sidereal() {
+    var jd = Date.now() / 86400000 + 2440587.5;
+    var g = (280.46061837 + 360.98564736629 * (jd - 2451545.0)) % 360;
+    var lon = -new Date().getTimezoneOffset() / 4;   // 15 degrees per hour of UTC offset
+    return ((g + lon) % 360 + 360) % 360;
+  }
+
+  function drawSky(ctx, w, h) {
+    var K = Math.max(w, h) * 0.62 / 90;                                   // pixels per degree from the pole
+    var cx = w / 2, cy = h * 0.5 - Math.min(160, (window.pageYOffset || 0) * 0.04);   // slight parallax on scroll
+    var L = sidereal();
+    function at(s) {
+      var t = (s[0] - L) * RAD, r = (90 - s[1]) * K;
+      return [cx + r * Math.sin(t), cy - r * Math.cos(t)];
+    }
+    var lines = new Path2D(), stars = new Path2D(), i, j, c, a, b, pts, mx, my;
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-over";                    // paints behind the mesh and radar
+    ctx.font = "9px 'Courier New', monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(20,70,95,0.22)";
+    for (i = 0; i < CONS.length; i++) {
+      c = CONS[i];
+      pts = c.s.map(at);
+      mx = 0; my = 0;
+      for (j = 0; j < c.e.length; j++) {
+        a = pts[c.e[j][0]]; b = pts[c.e[j][1]];
+        lines.moveTo(a[0], a[1]); lines.lineTo(b[0], b[1]);
+      }
+      for (j = 0; j < pts.length; j++) {
+        stars.moveTo(pts[j][0] + 1.3, pts[j][1]); stars.arc(pts[j][0], pts[j][1], 1.3, 0, TAU);
+        mx += pts[j][0]; my += pts[j][1];
+      }
+      if (LABELS) ctx.fillText(c.n, mx / pts.length, my / pts.length + 18);
+    }
+    for (i = 0; i < FIELD.length; i++) {
+      a = at(FIELD[i]);
+      stars.moveTo(a[0] + 1.1, a[1]); stars.arc(a[0], a[1], 1.1, 0, TAU);
+    }
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = "rgba(20,70,95,0.17)";
+    ctx.stroke(lines);
+    ctx.fillStyle = "rgba(20,70,95,0.5)";
+    ctx.fill(stars);
+    ctx.restore();
+  }
+
+  /* ---------- SIGNAL: a wavefront from the watch to the point being read ---------- */
+  var waves = [], last = 0;
+  var cur = { ox: 0, oy: 0, tx: 0, ty: 0, dir: 0, lag: false };
+
+  function spawn(power) {
+    if (still || waves.length > 6) return;
+    var r = watch.getBoundingClientRect();
+    var d = Math.hypot(window.innerWidth / 2 - (r.left + r.width / 2), window.innerHeight * 0.45 - (r.top + r.height / 2));
+    waves.push({ r: 0, speed: Math.max(900, d / 1.3), a: power, bloom: false, max: 0, alpha: 0 });
+  }
+
+  function step(now) {
+    var dt = Math.min(0.05, (now - last) / 1000 || 0);
+    last = now;
+    var r = watch.getBoundingClientRect();
+    cur.ox = r.left + r.width / 2;
+    cur.oy = r.top + r.height / 2;
+    cur.tx = window.innerWidth / 2;
+    cur.ty = window.innerHeight * 0.45;          // the "reading point"
+    cur.dir = Math.atan2(cur.ty - cur.oy, cur.tx - cur.ox);
+    cur.lag = watch.classList.contains("high-latency");
+    var dist = Math.hypot(cur.tx - cur.ox, cur.ty - cur.oy);
+    for (var i = waves.length - 1; i >= 0; i--) {
+      var wv = waves[i];
+      wv.r += wv.speed * dt;
+      if (!wv.bloom && wv.r >= dist) { wv.bloom = true; wv.r = 0; wv.speed = 260; wv.max = 120; }   // arrival: ripple
+      else if (wv.bloom && wv.r >= wv.max) { waves.splice(i, 1); continue; }
+      wv.alpha = wv.bloom ? wv.a * (1 - wv.r / wv.max) : wv.a * Math.min(1, wv.r / 140);
+    }
+  }
+
+  function drawWaves(ctx) {
+    if (!waves.length) return;
+    var col = cur.lag ? "255,74,74" : "61,240,214";
+    ctx.save();
+    ctx.lineCap = "round";
+    for (var i = 0; i < waves.length; i++) {
+      var wv = waves[i], p, k, span;
+      if (wv.bloom) {
+        p = new Path2D(); p.arc(cur.tx, cur.ty, Math.max(wv.r, 0.1), 0, TAU);
+        ctx.lineWidth = 30; ctx.strokeStyle = "rgba(" + col + "," + (0.07 * wv.alpha) + ")"; ctx.stroke(p);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(" + col + "," + (0.55 * wv.alpha) + ")"; ctx.stroke(p);
+      } else {
+        for (k = 0; k < 3; k++) {
+          span = CONE * (1 - k * 0.3);
+          p = new Path2D(); p.arc(cur.ox, cur.oy, wv.r, cur.dir - span, cur.dir + span);
+          ctx.lineWidth = 54 - k * 18; ctx.strokeStyle = "rgba(" + col + "," + (0.045 * wv.alpha) + ")"; ctx.stroke(p);
+        }
+        p = new Path2D(); p.arc(cur.ox, cur.oy, wv.r, cur.dir - CONE * 0.7, cur.dir + CONE * 0.7);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(" + col + "," + (0.5 * wv.alpha) + ")"; ctx.stroke(p);
+      }
+    }
+    ctx.restore();
+  }
+
+  /* once per frame: advance the waves, draw them, then slide the sky in behind everything */
+  var prevClear = P.clearRect, prevArc = P.arc;
+  P.clearRect = function () {
+    prevClear.apply(this, arguments);
+    if (this.canvas !== net) return;
+    step(performance.now());
+    drawWaves(this);
+    drawSky(this, window.innerWidth, window.innerHeight);
+  };
+
+  /* mesh nodes that sit on a wavefront light up (same trick as the radar) */
+  P.arc = function (x, y, rad) {
+    prevArc.apply(this, arguments);
+    if (rad !== 1.25 || !waves.length || this.canvas !== net) return;
+    var k = 0, i, wv, d, band, off, kk, dth;
+    for (i = 0; i < waves.length; i++) {
+      wv = waves[i];
+      if (wv.bloom) { d = Math.hypot(x - cur.tx, y - cur.ty); band = 40; }
+      else { d = Math.hypot(x - cur.ox, y - cur.oy); band = 70; }
+      off = Math.abs(d - wv.r);
+      if (off > band) continue;
+      kk = 1 - off / band; kk *= kk;
+      if (!wv.bloom) {
+        dth = Math.abs(Math.atan2(y - cur.oy, x - cur.ox) - cur.dir);
+        if (dth > Math.PI) dth = TAU - dth;
+        if (dth >= CONE) continue;
+        kk *= 1 - dth / CONE;
+      }
+      kk *= wv.alpha;
+      if (kk > k) k = kk;
+    }
+    if (k < 0.04) return;
+    var R = 5 + 12 * k, col = cur.lag ? "255,74,74" : "61,240,214";
+    var g = this.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, "rgba(" + col + "," + (0.9 * k) + ")");
+    g.addColorStop(1, "rgba(" + col + ",0)");
+    var halo = new Path2D(); halo.arc(x, y, R, 0, TAU);
+    this.save(); this.fillStyle = g; this.fill(halo); this.restore();
+  };
+
+  /* a pulse every ~140px of scrolling, plus one on load */
+  var lastY = window.pageYOffset || 0, acc = 0, lastSpawn = 0;
+  window.addEventListener("scroll", function () {
+    var y = window.pageYOffset || 0, now = performance.now();
+    acc += Math.abs(y - lastY); lastY = y;
+    if (acc > 140 && now - lastSpawn > 240) {
+      spawn(Math.min(1, 0.5 + acc / 1500));
+      acc = 0; lastSpawn = now;
+    }
+  }, { passive: true });
+  setTimeout(function () { spawn(0.8); }, 900);
+})();
+</script>
+
+<script>
 
 (function () {
   var watch = document.getElementById("iqx-watch");
