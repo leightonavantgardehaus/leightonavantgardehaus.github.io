@@ -12,7 +12,7 @@
   <body>
     <div class="container-lg px-3 my-5 markdown-body">
 
-      <!-- IQX watch: start -->
+<!-- IQX watch: start -->
       <canvas id="network-canvas" aria-hidden="true"></canvas>
 <style>
   #network-canvas {
@@ -35,6 +35,7 @@
   var w = 0;
   var h = 0;
   var dpr = 1;
+
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 4);
     w = window.innerWidth;
@@ -55,19 +56,28 @@
       });
     }
   }
+
   function frame() {
     ctx.clearRect(0, 0, w, h);
     var max = 150;
+    
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    var isSlow = conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g' || conn.rtt > 300);
+    var nodeColor = isSlow ? "rgba(255,100,100,0.9)" : "rgba(61,240,214,0.9)";
+    var lineColor = isSlow ? "rgba(255,100,100," : "rgba(61,240,214,";
+
     for (var i = 0; i < nodes.length; i++) {
       var a = nodes[i];
       a.x += a.vx;
       a.y += a.vy;
       if (a.x < 0 || a.x > w) a.vx *= -1;
       if (a.y < 0 || a.y > h) a.vy *= -1;
+      
       ctx.beginPath();
-      ctx.fillStyle = "rgba(61,240,214,0.9)";
+      ctx.fillStyle = nodeColor;
       ctx.arc(a.x, a.y, 1.25, 0, Math.PI * 2);
       ctx.fill();
+
       for (var j = i + 1; j < nodes.length; j++) {
         var b = nodes[j];
         var dx = a.x - b.x;
@@ -75,7 +85,7 @@
         var d = Math.sqrt(dx * dx + dy * dy);
         if (d < max) {
           ctx.beginPath();
-          ctx.strokeStyle = "rgba(61,240,214," + (1 - d / max) * 0.32 + ")";
+          ctx.strokeStyle = lineColor + (1 - d / max) * 0.32 + ")";
           ctx.lineWidth = 1;
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
@@ -85,6 +95,7 @@
     }
     requestAnimationFrame(frame);
   }
+
   resize();
   window.addEventListener("resize", resize);
   requestAnimationFrame(frame);
@@ -93,248 +104,273 @@
 
 <div class="iqx-wrap">
   <div class="iqx-watch" id="iqx-watch">
-    <div class="case">
-      <div class="bezel" id="bezel"></div>
-      <div class="dial">
-        <div class="marks" id="hour-marks"></div>
-        <div class="brand">IQX</div>
-        <div class="sub">DIVER</div>
-        <div class="hand hour" id="hour"></div>
-        <div class="hand minute" id="minute"></div>
-        <div class="hand second" id="second"></div>
-        <div class="pin"></div>
-      </div>
+    <div class="bezel" id="bezel"></div>
+    
+    <!-- Solar Terminator Day/Night Orbital Overlay -->
+    <div class="solar-terminator" id="solar-terminator"></div>
+
+    <div class="dial">
+      <div class="hour-marks" id="hour-marks"></div>
+      <div class="brand" id="brand-status">Morningstar</div>
+      <div class="digital" id="digital">0:00</div>
+      <div class="hand hour" id="hour"><span></span></div>
+      <div class="hand minute" id="minute"><span></span></div>
+      <div class="hand second" id="second"></div>
+      <div class="pin"></div>
     </div>
   </div>
 </div>
 
 <style>
-  .iqx-wrap {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    justify-content: center;
-    padding: 12px 0 24px;
-    background: transparent;
-  }
+  .iqx-wrap { display:flex; justify-content:center; padding:8px 0 20px; position:relative; z-index:1; }
   .iqx-watch {
-    --yellow: #ffe24a;
-    --teal: #3df0d6;
-    --ink: #1a1a1a;
-    width: 280px;
-    height: 280px;
-    position: relative;
-    filter: drop-shadow(0 18px 28px rgba(0,0,0,.45));
+    --yellow:#ffe24a;
+    --teal:#3df0d6;
+    --gray:#9b9b9b;
+    --alert-red:#ff4a4a;
+    width:280px; height:280px; position:relative;
+    font-family: "Courier New", Courier, monospace;
+    overflow: hidden;
+    border-radius: 50%;
   }
-  .case {
+
+  /* BEZEL: same yellow/gray insert, now with a metallic sheen, inner lip shadow and edge highlight */
+  .bezel {
+    position: absolute; inset: 0; border-radius: 50%;
+    background:
+      /* specular sheen */
+      conic-gradient(from 15deg,
+        rgba(255,255,255,0) 0deg,
+        rgba(255,255,255,.38) 22deg,
+        rgba(255,255,255,0) 55deg,
+        rgba(0,0,0,.28) 115deg,
+        rgba(255,255,255,0) 150deg,
+        rgba(255,255,255,.34) 200deg,
+        rgba(255,255,255,0) 235deg,
+        rgba(0,0,0,.3) 295deg,
+        rgba(255,255,255,0) 330deg,
+        rgba(255,255,255,0) 360deg),
+      /* inner lip shadow + outer edge highlight */
+      radial-gradient(farthest-side,
+        transparent calc(100% - 33px),
+        rgba(0,0,0,.45) calc(100% - 32px),
+        transparent calc(100% - 22px),
+        transparent calc(100% - 4px),
+        rgba(255,255,255,.3) calc(100% - 1px)),
+      /* original two-tone insert */
+      conic-gradient(from 0deg at 50% 50%, 
+        var(--yellow) 0deg, 
+        var(--yellow) 120deg, 
+        var(--gray) 120deg, 
+        var(--gray) 360deg
+      );
+    box-shadow:
+      0 8px 22px rgba(0,0,0,.3),
+      inset 0 0 0 1px rgba(255,255,255,.3),
+      inset 0 -2px 4px rgba(0,0,0,.4);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 32px), #000 calc(100% - 31px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 32px), #000 calc(100% - 31px));
+    z-index: 2;
+    transition: filter 0.3s ease;
+  }
+
+  /* Solar Terminator Shadow Overlay */
+  .solar-terminator {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background:
-      radial-gradient(circle at 32% 28%, #d8dce2 0 12%, #8f969e 40%, #3a3e44 100%);
-    box-shadow:
-      inset 0 1px 1px rgba(255,255,255,.5),
-      inset 0 -3px 8px rgba(0,0,0,.4);
-  }
-  .bezel {
-    position: absolute;
-    inset: 8px;
-    border-radius: 50%;
-    background: conic-gradient(
-      from -90deg,
-      var(--teal) 0 180deg,
-      #6a7078 180deg 360deg
-    );
-    -webkit-mask:
-      radial-gradient(farthest-side, transparent calc(100% - 28px), #000 calc(100% - 27px));
-            mask:
-      radial-gradient(farthest-side, transparent calc(100% - 28px), #000 calc(100% - 27px));
-  }
-  .bezel::before {
-    content: "";
-    position: absolute;
-    inset: -4px;
-    border-radius: 50%;
-    background:
-      repeating-conic-gradient(
-        from 0deg,
-        transparent 0 4deg,
-        rgba(0,0,0,.35) 4deg 6deg
-      );
-    -webkit-mask: radial-gradient(farthest-side, transparent 88%, #000 89%);
-            mask: radial-gradient(farthest-side, transparent 88%, #000 89%);
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.05) 50%, rgba(10, 15, 30, 0.45) 100%);
     pointer-events: none;
+    z-index: 4; /* Sits over bezel/dial, but below hands */
+    mix-blend-mode: multiply;
+    transition: transform 1s linear;
   }
+
+  .iqx-watch.high-latency .bezel {
+    filter: drop-shadow(0 0 8px rgba(255, 74, 74, 0.6));
+    animation: bezel-pulse 1.5s infinite alternate;
+  }
+
+  @keyframes bezel-pulse {
+    0% { opacity: 0.8; }
+    100% { opacity: 1; transform: scale(1.01); }
+  }
+
   .bezel .tick {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    width: 22px;
-    margin-left: -11px;
-    height: 100%;
-    transform-origin: center;
-    pointer-events: none;
+    position: absolute; left: 50%; top: 0; width: 24px; margin-left: -12px;
+    height: 100%; transform-origin: center center; pointer-events: none;
   }
+  /* markers are white, now engraved with a thin dark edge so they read on the yellow */
   .bezel .tick i {
-    display: block;
-    margin: 7px auto 0;
-    background: #111;
-    border-radius: 1px;
+    display: block; margin: 5px auto 0; background: #ffffff; border-radius: 1px;
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.45), 0 1px 1px rgba(0,0,0,.35);
   }
-  .bezel .tick.minor i { width: 1.5px; height: 6px; }
-  .bezel .tick.major i { width: 2.5px; height: 10px; }
+  .bezel .tick.minor i { width: 4px; height: 8px; }
+  .bezel .tick.major i { width: 8px; height: 18px; }
+  .bezel .tick.dot i { width: 8px; height: 8px; border-radius: 50%; background: #ffffff; }
+  
   .bezel .tick.num {
-    color: #111;
-    font: 700 10px/1 "Fira Code", monospace;
-    text-align: center;
-    padding-top: 5px;
+    color: #ffffff;
+    font: 700 20px/1 "Courier New", Courier, monospace;
+    text-align: center; padding-top: 7px;
+    text-shadow: 0 1px 1px rgba(0,0,0,.55);
   }
-  .bezel .tick.num.light { color: #f4f4f4; }
-  .bezel .pip {
-    position: absolute;
-    left: 50%;
-    top: 6px;
-    width: 12px;
-    height: 9px;
-    margin-left: -6px;
-    background: #111;
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+
+  .bezel .top-pip {
+    position: absolute; left: 50%; top: 4px; width: 0; height: 0;
+    margin-left: -8px; z-index: 3;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 13px solid #ffffff;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.55));
   }
+
   .dial {
-    position: absolute;
-    inset: 36px;
-    border-radius: 50%;
+    position:absolute; inset:32px; border-radius:50%;
     background: transparent;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
-    overflow: hidden;
-  }
-  .marks .hm {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    width: 16px;
-    margin-left: -8px;
-    height: 100%;
-    transform-origin: center;
-  }
-  .marks .hm b {
-    display: block;
-    margin: 10px auto 0;
-    background: var(--yellow);
-  }
-  .marks .hm.dot b { width: 8px; height: 8px; border-radius: 50%; }
-  .marks .hm.bat b { width: 14px; height: 5px; border-radius: 1px; }
-  .marks .hm.tri b {
-    width: 0; height: 0; background: none;
-    border-left: 6px solid transparent;
-    border-right: 6px solid transparent;
-    border-bottom: 11px solid var(--yellow);
-  }
-  .brand {
-    position: absolute;
-    left: 50%;
-    top: 24%;
-    transform: translateX(-50%);
-    font: 700 12px/1 "Fira Code", monospace;
-    letter-spacing: .2em;
-    color: var(--yellow);
-    text-shadow: 0 1px 4px rgba(0,0,0,.55);
-  }
-  .sub {
-    position: absolute;
-    left: 50%;
-    top: 32%;
-    transform: translateX(-50%);
-    font: 600 8px/1 "Fira Code", monospace;
-    letter-spacing: .18em;
-    color: #9aa0a8;
-  }
-  .hand {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform-origin: 50% 100%;
-    border-radius: 1px;
-  }
-  .hour {
-    width: 5px;
-    height: 48px;
-    margin: -48px 0 0 -2.5px;
-    background: linear-gradient(180deg, var(--yellow), #c9a60a);
+    box-shadow: none;
     z-index: 3;
   }
-  .minute {
-    width: 3.5px;
-    height: 68px;
-    margin: -68px 0 0 -1.75px;
-    background: #fff;
-    z-index: 4;
+  .hour-marks .hm {
+    position:absolute; left:50%; top:0; width:18px; margin-left:-9px;
+    height:100%; transform-origin:center center;
   }
-  .second {
-    width: 1.5px;
-    height: 78px;
-    margin: -62px 0 0 -.75px;
-    background: var(--teal);
+  .hour-marks .hm b {
+    display:block; margin:10px auto 0; background:var(--yellow);
+  }
+  .hour-marks .hm.dot b { width:10px; height:10px; border-radius:50%; }
+  .hour-marks .hm.bat b { width:18px; height:8px; border-radius:1px; }
+  .hour-marks .hm.tri b {
+    width:0; height:0; background:none;
+    border-left:7px solid transparent;
+    border-right:7px solid transparent;
+    border-bottom:12px solid var(--yellow);
+  }
+  .brand {
+    position:absolute; left:50%; top:28%;
+    transform:translateX(-50%);
+    font: 700 14px/1 "Courier New", Courier, monospace;
+    letter-spacing:.0em; color:#fff;
+    text-shadow: 0 0px 1px rgba(0,0,0,.65);
     z-index: 5;
   }
+  .digital {
+    position:absolute; left:50%; bottom:23%;
+    transform:translateX(-50%);
+    font: 700 26px/1 "Courier New", Courier, monospace;
+    color:#fff; letter-spacing:.04em;
+    text-shadow: 0 0px 1px rgba(0,0,0,.65);
+    z-index: 5;
+  }
+
+  /* HANDS: the shadow sits on .hand; the shapes are clipped/masked on the span and pseudo-elements,
+     so the shadow isn't cut off. No x/y offset, so it doesn't swing around as the hand rotates. */
+  .hand {
+    position:absolute; left:50%; top:50%; transform-origin:50% 100%; z-index: 6;
+    filter: drop-shadow(0 0 2px rgba(0,0,0,.55));
+  }
+  .hour span, .minute span {
+    position:absolute; left:0; right:0; top:0; display:block;
+  }
+
+  /* Hour hand: Mercedes style, two-tone teal, lume ring with a three-spoke star */
+  .hour { width:16px; height:56px; margin:-56px 0 0 -8px; }
+  .hour span {
+    bottom:-8px;   /* 8px tail past the pivot */
+    background: linear-gradient(90deg, #8ffcec 0 50%, #16a08f 50% 100%);
+    -webkit-mask:
+      radial-gradient(circle at 8px 8px, #000 7.5px, transparent 8px),
+      linear-gradient(#000, #000) 5px 8px / 6px 56px no-repeat;
+            mask:
+      radial-gradient(circle at 8px 8px, #000 7.5px, transparent 8px),
+      linear-gradient(#000, #000) 5px 8px / 6px 56px no-repeat;
+  }
+  .hour::after {
+    content:""; position:absolute; left:3px; top:3px; width:10px; height:10px;
+    border-radius:50%;
+    background: conic-gradient(from -9deg,
+      #0e6f63 0 18deg, #eafff9 18deg 120deg,
+      #0e6f63 120deg 138deg, #eafff9 138deg 240deg,
+      #0e6f63 240deg 258deg, #eafff9 258deg 360deg);
+    box-shadow: inset 0 0 2px rgba(61,240,214,.9);
+  }
+
+  /* Minute hand: sword with a center ridge and a lume strip */
+  .minute { width:8px; height:84px; margin:-84px 0 0 -4px; z-index: 7; }
+  .minute span {
+    bottom:-10px;  /* 10px tail */
+    background: linear-gradient(90deg, #8ffcec 0 50%, #16a08f 50% 100%);
+    clip-path: polygon(4px 0, 8px 9px, 8px 88px, 6px 94px, 2px 94px, 0 88px, 0 9px);
+  }
+  .minute::after {
+    content:""; position:absolute; left:2px; top:13px; width:4px; height:66px;
+    background: linear-gradient(90deg, #cffff3, #f4fffc 50%, #cffff3);
+    clip-path: polygon(50% 0, 100% 5px, 100% 100%, 0 100%, 0 5px);
+  }
+
+  /* Second hand: yellow needle, lume lollipop, counterweight tail */
+  .second {
+    width:2px; height:88px; margin:-88px 0 0 -1px;
+    background:var(--yellow); z-index: 8;
+  }
   .second::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 14px;
-    width: 6px;
-    height: 6px;
-    margin-left: -3px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 0 1.5px var(--teal);
+    content:""; position:absolute; left:50%; top:18px;
+    width:8px; height:8px; margin-left:-4px;
+    border-radius:50%; background: radial-gradient(circle at 40% 35%, #fff, #c9fff4 70%);
+    box-shadow:0 0 0 2px var(--teal);
   }
   .second::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: -12px;
-    width: 1.5px;
-    height: 12px;
-    margin-left: -.75px;
-    background: var(--teal);
+    content:""; position:absolute; left:50%; bottom:-14px;
+    width:5px; height:14px; margin-left:-2.5px; background:var(--yellow);
+    border-radius: 2px 2px 3px 3px;
   }
+
+  /* Center cap: brushed-metal look, yellow ring and yellow pivot dot kept */
   .pin {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 9px;
-    height: 9px;
-    margin: -4.5px 0 0 -4.5px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #eee, #222 70%);
-    box-shadow: 0 0 0 2px #111;
-    z-index: 6;
+    position:absolute; left:50%; top:50%;
+    width:12px; height:12px; margin:-6px 0 0 -6px;
+    border-radius:50%;
+    background:
+      radial-gradient(circle, var(--yellow) 0 1.5px, transparent 2px),
+      conic-gradient(from 20deg, #f3f5f8, #8d949c, #f3f5f8, #6b7178, #f3f5f8);
+    box-shadow:0 0 0 2px var(--yellow), 0 1px 3px rgba(0,0,0,.6); z-index: 9;
   }
 </style>
 
 <script>
-(function () {
+(function(){
   var bezel = document.getElementById("bezel");
-  var marks = document.getElementById("hour-marks");
-  if (!bezel || bezel.dataset.ready) return;
+  var hours = document.getElementById("hour-marks");
+  var watchContainer = document.getElementById("iqx-watch");
+  var brandStatus = document.getElementById("brand-status");
+  var solarTerminator = document.getElementById("solar-terminator");
+
+  if(!bezel || bezel.dataset.ready) return;
   bezel.dataset.ready = "1";
 
-  var pip = document.createElement("div");
-  pip.className = "pip";
-  bezel.appendChild(pip);
+  var topPip = document.createElement("div");
+  topPip.className = "top-pip";
+  bezel.appendChild(topPip);
 
-  for (var i = 1; i < 60; i++) {
+  for(var i = 1; i < 60; i++){
     var el = document.createElement("div");
     el.className = "tick";
     el.style.transform = "rotate(" + (i * 6) + "deg)";
-    if (i % 5 === 0) {
-      el.className += " num" + (i >= 20 && i <= 40 ? " light" : "");
+
+    if(i === 30 || i === 40 || i === 50){
+      el.className += " num";
       var lab = document.createElement("span");
-      lab.textContent = (i < 10 ? "0" : "") + i;
+      lab.textContent = i;
       lab.style.display = "block";
       lab.style.transform = "rotate(" + (-i * 6) + "deg)";
       el.appendChild(lab);
+    } else if(i < 20 && i % 2 === 0){
+      el.className += " dot";
+      el.innerHTML = "<i></i>";
+    } else if(i % 5 === 0){
+      el.className += " major";
+      el.innerHTML = "<i></i>";
     } else {
       el.className += " minor";
       el.innerHTML = "<i></i>";
@@ -342,33 +378,405 @@
     bezel.appendChild(el);
   }
 
-  for (var h = 0; h < 12; h++) {
+  for(var h = 0; h < 12; h++){
     var hm = document.createElement("div");
-    var kind = "dot";
-    if (h === 0) kind = "tri";
-    if (h === 3 || h === 6 || h === 9) kind = "bat";
-    hm.className = "hm " + kind;
+    hm.className = "hm " + (h === 0 ? "tri" : (h === 3 || h === 9 ? "bat" : "dot"));
     hm.style.transform = "rotate(" + (h * 30) + "deg)";
     hm.innerHTML = "<b></b>";
-    marks.appendChild(hm);
+    hours.appendChild(hm);
   }
 
   var hour = document.getElementById("hour");
   var minute = document.getElementById("minute");
   var second = document.getElementById("second");
-  function tick() {
+  var digital = document.getElementById("digital");
+
+  function pad(n){ return n < 10 ? "0" + n : "" + n; }
+
+  function checkNetworkStatus() {
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn) {
+      if (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g' || conn.rtt > 300) {
+        watchContainer.classList.add("high-latency");
+        brandStatus.textContent = "LAG DETECTED";
+        brandStatus.style.color = "var(--alert-red)";
+      } else {
+        watchContainer.classList.remove("high-latency");
+        brandStatus.textContent = "Morningstar";
+        brandStatus.style.color = "#9b9b9b";
+      }
+    }
+  }
+
+  function tick(){
     var now = new Date();
     var s = now.getSeconds() + now.getMilliseconds() / 1000;
     var m = now.getMinutes() + s / 60;
     var hr = (now.getHours() % 12) + m / 60;
+    
+    // Watch hands rotation
     hour.style.transform = "rotate(" + (hr * 30) + "deg)";
     minute.style.transform = "rotate(" + (m * 6) + "deg)";
     second.style.transform = "rotate(" + (s * 6) + "deg)";
+    
+    var h24 = now.getHours();
+    var h12 = h24 % 12; if(!h12) h12 = 12;
+    digital.textContent = h12 + ":" + pad(now.getMinutes());
+
+    // Solar Terminator orbital shadow rotation (24-hour cycle mapped to 360 degrees)
+    var totalHours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+    var orbitalAngle = (totalHours / 24) * 360;
+    solarTerminator.style.transform = "rotate(" + orbitalAngle + "deg)";
+
+    requestAnimationFrame(tick);
   }
+  
   tick();
-  setInterval(tick, 50);
+  
+  setInterval(checkNetworkStatus, 5000);
+  checkNetworkStatus();
 })();
 </script>
+
+<script>
+
+  (function () {
+  var watch = document.getElementById("iqx-watch");
+  var net = document.getElementById("network-canvas");
+  var P = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (!watch || !net || !P || P.__iqxRadar) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  P.__iqxRadar = true;
+
+  var RANGE = 108;   
+  var dial = watch.querySelector(".dial") || watch;
+  var TRAIL = 100;   // length of the fading trail, in degrees
+  var cx = 0, cy = 0, hand = 0, on = false;
+  var col = "61,240,214", core = "0,170,150";
+  var clearRect = P.clearRect, arc = P.arc;
+
+  // once per frame: work out the watch centre and the second-hand angle, draw the beam
+  P.clearRect = function () {
+    clearRect.apply(this, arguments);
+    if (this.canvas !== net) return;
+
+    var r = watch.getBoundingClientRect();
+    cx = r.left + r.width / 2;
+    cy = r.top + r.height / 2;
+    on = r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+    RANGE = dial.getBoundingClientRect().width / 2;
+    if (!on) return;
+
+    var lag = watch.classList.contains("high-latency");
+    col = lag ? "255,74,74" : "61,240,214";
+    core = lag ? "200,30,30" : "0,170,150";
+
+    var d = new Date();
+    hand = (d.getSeconds() + d.getMilliseconds() / 1000) * 6;   // same maths as the second hand
+    var th = hand * Math.PI / 180 - Math.PI / 2;
+    var tr = TRAIL * Math.PI / 180;
+
+    this.save();
+
+    var rings = new Path2D();
+    rings.arc(cx, cy, RANGE * 2 / 3, 0, 6.2832);
+    rings.moveTo(cx + RANGE / 3, cy);
+    rings.arc(cx, cy, RANGE / 3, 0, 6.2832);
+    this.strokeStyle = "rgba(" + col + ",0.09)";
+    this.lineWidth = 1;
+    this.stroke(rings);
+
+    if (this.createConicGradient) {
+      var f = tr / (2 * Math.PI);
+      var g = this.createConicGradient(th - tr, cx, cy);
+      g.addColorStop(0, "rgba(" + col + ",0)");
+      g.addColorStop(f, "rgba(" + col + ",0.2)");
+      g.addColorStop(Math.min(f + 0.0005, 1), "rgba(" + col + ",0)");
+      g.addColorStop(1, "rgba(" + col + ",0)");
+      var wedge = new Path2D();
+      wedge.moveTo(cx, cy);
+      wedge.arc(cx, cy, RANGE, th - tr, th);
+      wedge.closePath();
+      this.fillStyle = g;
+      this.fill(wedge);
+    }
+
+    var lx = cx + Math.cos(th) * RANGE, ly = cy + Math.sin(th) * RANGE;
+    var lg = this.createLinearGradient(cx, cy, lx, ly);
+    lg.addColorStop(0, "rgba(" + col + ",0.55)");
+    lg.addColorStop(1, "rgba(" + col + ",0)");
+    var line = new Path2D();
+    line.moveTo(cx, cy);
+    line.lineTo(lx, ly);
+    this.strokeStyle = lg;
+    this.lineWidth = 1.5;
+    this.stroke(line);
+
+    this.restore();
+  };
+
+  
+  P.arc = function (x, y, rad) {
+    arc.apply(this, arguments);
+    if (!on || rad !== 1.25 || this.canvas !== net) return;
+
+    var dx = x - cx, dy = y - cy;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > RANGE) return;
+
+    var a = Math.atan2(dx, -dy) * 180 / Math.PI;   
+    if (a < 0) a += 360;
+    var behind = hand - a;
+    if (behind < 0) behind += 360;
+    if (behind > TRAIL) return;
+
+    var t = 1 - behind / TRAIL;
+    var k = t * t * (1 - 0.5 * dist / RANGE);
+    if (k < 0.03) return;
+
+    var R = 4 + 9 * k;
+    var g = this.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, "rgba(" + col + "," + (0.85 * k) + ")");
+    g.addColorStop(1, "rgba(" + col + ",0)");
+    var halo = new Path2D();
+    halo.arc(x, y, R, 0, 6.2832);
+    var dot = new Path2D();
+    dot.arc(x, y, 1.8, 0, 6.2832);
+
+    this.save();                      
+    this.fillStyle = g;
+    this.fill(halo);
+    this.fillStyle = "rgba(" + core + "," + k + ")";
+    this.fill(dot);
+    this.restore();
+  };
+})();
+</script>
+
+<script>
+
+(function () {
+  var watch = document.getElementById("iqx-watch");
+  var dial = watch && watch.querySelector(".dial");
+  if (!dial || dial.dataset.flag) return;
+  dial.dataset.flag = "1";
+
+  var OPACITY = 0.12;   // how faint the flag is (0 = gone, 1 = full strength)
+  var RED = "#e8454b", WHITE = "#ffffff", NAVY = "#17246e";
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var c = document.createElement("canvas");
+  c.setAttribute("aria-hidden", "true");
+  c.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;pointer-events:none;opacity:" + OPACITY;
+  dial.insertBefore(c, dial.firstChild);   // first child, so the markers, text and hands stay on top
+  var ctx = c.getContext("2d");
+  var S = 216;
+
+  function size() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    S = dial.getBoundingClientRect().width || 216;
+    c.width = c.height = Math.round(S * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  var CW = 0.4, CH = 7 / 13;   // canton: 40% of the width, 7 of the 13 stripes tall
+
+  function draw(t) {
+    ctx.clearRect(0, 0, S, S);
+    var W = S * 1.2, H = S * 1.08, X0 = (S - W) / 2, Y0 = -S * 0.04, A = S * 0.03;
+    function P(u, v) {   // flag coordinates (0..1) to canvas pixels, with the wave applied
+      var wave = Math.sin(u * 7 - t) + Math.sin(u * 13 - t * 1.7 + v * 3) * 0.25;
+      return [X0 + u * W, Y0 + v * H + wave * A * (0.25 + 0.75 * u)];
+    }
+
+    // canton (blue field)
+    ctx.beginPath();
+    var i, p, n = 14;
+    for (i = 0; i <= n; i++) { p = P(CW * i / n, 0); ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }
+    for (i = 1; i <= n; i++) { p = P(CW, CH * i / n); ctx.lineTo(p[0], p[1]); }
+    for (i = n - 1; i >= 0; i--) { p = P(CW * i / n, CH); ctx.lineTo(p[0], p[1]); }
+    ctx.closePath();
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = NAVY;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // red stripes: solid wavy bands (stripes 1, 3, 5 ... 13)
+    var white = [], stars = [], row, k, u, v, q, u0, dots = 72, m = 40;
+    ctx.fillStyle = RED;
+    ctx.beginPath();
+    for (row = 0; row < 13; row += 2) {
+      u0 = row < 7 ? CW : 0;                       // the top stripes start at the canton's edge
+      for (k = 0; k <= m; k++) { u = u0 + (1 - u0) * k / m; q = P(u, row / 13); ctx[k ? "lineTo" : "moveTo"](q[0], q[1]); }
+      for (k = m; k >= 0; k--) { u = u0 + (1 - u0) * k / m; q = P(u, (row + 1) / 13); ctx.lineTo(q[0], q[1]); }
+      ctx.closePath();
+    }
+    ctx.fill();
+    // white stripes: a dotted wave down the middle of each
+    for (row = 1; row < 13; row += 2) {
+      v = (row + 0.5) / 13;
+      for (k = 0; k < dots; k++) {
+        u = k / (dots - 1);
+        if (u < CW && v < CH) continue;            
+        white.push(P(u, v));
+      }
+    }
+    // 50 stars: rows alternate 6 and 5
+    for (row = 0; row < 9; row++) {
+      var cols = row % 2 ? 5 : 6;
+      for (k = 0; k < cols; k++) {
+        var ux = (row % 2 ? 2 + 2 * k : 1 + 2 * k) / 12;
+        stars.push(P(ux * CW, (row + 1) / 10 * CH));
+      }
+    }
+
+    function dotsOf(list, color, r) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (var j = 0; j < list.length; j++) {
+        ctx.moveTo(list[j][0] + r, list[j][1]);
+        ctx.arc(list[j][0], list[j][1], r, 0, 6.2832);
+      }
+      ctx.fill();
+    }
+    var s = S / 216;
+    dotsOf(white, WHITE, 1.15 * s);
+    dotsOf(stars, WHITE, 1.5 * s);
+  }
+
+  function loop(ms) { draw(ms / 1000 * 0.9); requestAnimationFrame(loop); }
+  function resize() { size(); if (still) draw(0); }
+
+  size();
+  window.addEventListener("resize", resize);
+  if (still) draw(0); else requestAnimationFrame(loop);
+})();
+</script>
+
+<style>
+  
+  .iqx-watch .brand,
+  .iqx-watch .digital {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+  }
+  .iqx-watch .brand   { top: calc(50% - 44px); }
+  .iqx-watch .digital { top: calc(50% + 44px); text-indent: .04em; }  
+</style>
+
+<script>
+
+(function () {
+  var watch = document.getElementById("iqx-watch");
+  var dial = watch && watch.querySelector(".dial");
+  var text = document.getElementById("digital");
+  if (!dial || !text || dial.dataset.led) return;
+  dial.dataset.led = "1";
+
+  var RED = "255,40,40";      // 12am to 12pm: shot-clock red
+  var NAVY = "22,44,128";     // 12pm to 12am: navy blue
+  var PANEL = false;          // false = transparent, dots sit right on the dial. true = black display panel
+  var GHOST = "100,110,135";  // unlit dots, faintly visible like on the real board
+  var GHOST_ALPHA = PANEL ? 0.32 : 0.16;   // 0 hides the unlit dots
+  var BLINK = false;          // true = blinking colon
+
+  var SCALE = 0.80;           // overall size of the digits (1 = the previous size)
+  var P = 2.3 * SCALE;        // spacing between LED dots, px
+  var R_ON = 0.8 * SCALE, R_OFF = 0.62 * SCALE;
+  var PAD = 6, COLS = 10, ROWS = 20;
+
+  var DW = (COLS - 1) * P;    // digit width
+  var X = [0, DW + 3 * P];
+  var COLON = X[1] + DW + 3 * P;
+  X.push(COLON + P + 3 * P);
+  X.push(X[2] + DW + 3 * P);
+  var W = X[3] + DW + 2 * PAD, H = (ROWS - 1) * P + 2 * PAD;
+
+  // 7 segments, each a block of dots 2 wide: [col from, col to, row from, row to]
+  var SEGS = { a: [2, 7, 0, 1], b: [8, 9, 0, 9], c: [8, 9, 10, 19], d: [2, 7, 18, 19], e: [0, 1, 10, 19], f: [0, 1, 0, 9], g: [2, 7, 9, 10] };
+  var SHOW = { 0: "abcdef", 1: "bc", 2: "abdeg", 3: "abcdg", 4: "bcfg", 5: "acdfg", 6: "acdefg", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
+  var dots = [];              // the 116 dots of one digit, each tagged with its segment
+  for (var c = 0; c < COLS; c++) {
+    for (var r = 0; r < ROWS; r++) {
+      for (var key in SEGS) {
+        var g = SEGS[key];
+        if (c >= g[0] && c <= g[1] && r >= g[2] && r <= g[3]) { dots.push({ x: c * P, y: r * P, s: key }); break; }
+      }
+    }
+  }
+
+  var box = document.createElement("div");
+  box.setAttribute("role", "img");
+  box.style.cssText = "position:absolute;left:50%;top:calc(50% + 40px);width:" + W + "px;height:" + H + "px;" +
+    "transform:translate(-50%,-50%);z-index:5;pointer-events:none;border-radius:6px;" +
+    (PANEL ? "background:linear-gradient(180deg,#0b0e13,#020304);box-shadow:0 0 0 1.5px #aab0b6,0 0 0 2.5px #30343a,inset 0 2px 5px rgba(0,0,0,.9)" : "");
+  var cv = document.createElement("canvas");
+  cv.style.cssText = "display:block;width:100%;height:100%";
+  box.appendChild(cv);
+  dial.appendChild(box);
+  text.style.visibility = "hidden";        
+
+  var ctx = cv.getContext("2d");
+  var dpr = Math.min(window.devicePixelRatio || 1, 3);
+  var last = "";
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  function paint(list, radius, fill, glow) {
+    if (!list.length) return;
+    ctx.save();
+    ctx.fillStyle = fill;
+    if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 3 * dpr; }
+    ctx.beginPath();
+    for (var i = 0; i < list.length; i++) {
+      ctx.moveTo(list[i][0] + radius, list[i][1]);
+      ctx.arc(list[i][0], list[i][1], radius, 0, 6.2832);
+    }
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function render() {
+    var d = new Date();
+    var h = d.getHours() % 12 || 12, m = d.getMinutes();
+    var colon = BLINK ? d.getMilliseconds() < 500 : true;
+    var pm = d.getHours() >= 12;              // noon to midnight = navy, midnight to noon = red
+    var ink = pm ? NAVY : RED;
+    var id = h + ":" + m + colon + ink;
+    if (id === last) return;
+    last = id;
+    box.setAttribute("aria-label", h + ":" + (m < 10 ? "0" : "") + m);
+
+    var digits = [h > 9 ? 1 : null, h % 10, Math.floor(m / 10), m % 10];   // no leading zero, like your original
+    var on = [], off = [];
+    for (var i = 0; i < 4; i++) {
+      var segs = digits[i] === null ? "" : SHOW[digits[i]];
+      for (var k = 0; k < dots.length; k++) {
+        var q = dots[k];
+        (segs.indexOf(q.s) > -1 ? on : off).push([PAD + X[i] + q.x, PAD + q.y]);
+      }
+    }
+    var cd = [], rows = [5, 6, 13, 14], target = colon ? on : off;
+    for (var n = 0; n < rows.length; n++) {
+      target.push([PAD + COLON, PAD + rows[n] * P], [PAD + COLON + P, PAD + rows[n] * P]);
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    if (GHOST_ALPHA > 0) paint(off, R_OFF, "rgba(" + GHOST + "," + GHOST_ALPHA + ")", null);
+    paint(on, R_ON, "rgb(" + ink + ")", "rgba(" + ink + ",0.7)");
+    paint(on, 0.34 * SCALE, pm ? "rgba(190,210,255,0.8)" : "rgba(255,235,225,0.8)", null);         // bright centre of each LED
+  }
+
+  render();
+  setInterval(render, 250);
+})();
+</script>
+
+
 <!-- IQX watch: end -->
 
       {{ content }}
