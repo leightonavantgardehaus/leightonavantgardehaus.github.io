@@ -523,13 +523,14 @@
     if (this.canvas !== net) return;
 
     var r = watch.getBoundingClientRect();
-    var vv = window.visualViewport, z = vv && vv.scale > 1.01;      // pinch-zoom: the mesh canvas is counter-scaled
-    var zs = z ? vv.scale : 1, zx = z ? vv.offsetLeft : 0, zy = z ? vv.offsetTop : 0;
-    var vr = z ? vv.offsetLeft + vv.width : window.innerWidth, vb = z ? vv.offsetTop + vv.height : window.innerHeight;
-    cx = (r.left + r.width / 2 - zx) * zs;
-    cy = (r.top + r.height / 2 - zy) * zs;
-    on = r.bottom > zy && r.top < vb && r.right > zx && r.left < vr;
-    RANGE = dial.getBoundingClientRect().width / 2 * zs;
+    // Measure the watch against the mesh canvas itself (both rects come from the same coordinate system),
+    // so the radar stays on the watch under pinch-zoom, browser zoom and any browser's viewport quirks.
+    var cr = net.getBoundingClientRect();
+    var kx = cr.width ? net.clientWidth / cr.width : 1, ky = cr.height ? net.clientHeight / cr.height : 1;
+    cx = (r.left + r.width / 2 - cr.left) * kx;
+    cy = (r.top + r.height / 2 - cr.top) * ky;
+    on = r.bottom > cr.top && r.top < cr.bottom && r.right > cr.left && r.left < cr.right;
+    RANGE = dial.getBoundingClientRect().width / 2 * kx;
     if (!on) return;
 
     var lag = watch.classList.contains("high-latency");
