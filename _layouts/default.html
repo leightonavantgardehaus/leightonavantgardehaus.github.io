@@ -166,7 +166,7 @@
     border-radius: 50%;
   }
 
-  /* BEZEL: same yellow/gray insert, now with a metallic sheen, inner lip shadow and edge highlight */
+  /* BEZEL: now with a metallic sheen, inner lip shadow and edge highlight */
   .bezel {
     position: absolute; inset: 0; border-radius: 50%;
     background:
@@ -244,9 +244,26 @@
   .bezel .tick.num {
     color: #ffffff;
     font: 700 20px/1 "Courier New", Courier, monospace;
-    text-align: center; padding-top: 7px;
+    text-align: center; padding-top: 0;   /* padding would shift the rotation pivot off the bezel center */
     text-shadow: 0 1px 1px rgba(0,0,0,.55);
   }
+  .bezel .tick.num > span { margin-top: 7px; }
+
+  /* date window: replaces the 15-second marker, a small framed rectangle like a real date window.
+     24 x 14 px, centered 14.5px in from the outer edge, between the big bars' center and the ring's middle. */
+  .bezel .tick.num.date { color: #1a1a1a; text-shadow: none; }
+  .bezel .tick.date > span {
+    display: flex; align-items: center; justify-content: center;
+    box-sizing: border-box;
+    width: 24px; height: 14px; margin: 7.5px 0 0 0;
+    font: 700 10.5px/1 "Courier New", Courier, monospace;
+    white-space: nowrap;
+    background: linear-gradient(#ffffff, #dde1e6);
+    border: 1px solid #8e959d;
+    border-radius: 2px;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.45);
+  }
+  .bezel .tick.date .th { font-size: 5.5px; position: relative; top: -2.5px; margin-left: 1px; }
 
   .bezel .top-pip {
     position: absolute; left: 50%; top: 4px; width: 0; height: 0;
@@ -375,19 +392,29 @@
   topPip.className = "top-pip";
   bezel.appendChild(topPip);
 
+  var dateNum, dateSuf, lastDay = 0;
+
   for(var i = 1; i < 60; i++){
     var el = document.createElement("div");
     el.className = "tick";
     el.style.transform = "rotate(" + (i * 6) + "deg)";
 
-    if(i === 30 || i === 40 || i === 50){
+    if(i === 15){
+      el.className += " num date";
+      var lab = document.createElement("span");
+      lab.innerHTML = '<span class="dn"></span><span class="th"></span>';
+      dateNum = lab.firstChild;
+      dateSuf = lab.lastChild;
+      lab.style.transform = "rotate(" + (-i * 6) + "deg)";
+      el.appendChild(lab);
+    } else if(i === 30 || i === 40 || i === 50){
       el.className += " num";
       var lab = document.createElement("span");
       lab.textContent = i;
       lab.style.display = "block";
       lab.style.transform = "rotate(" + (-i * 6) + "deg)";
       el.appendChild(lab);
-    } else if(i < 20 && i % 2 === 0){
+    } else if(i < 20 && i % 2 === 0 && i % 5 !== 0){
       el.className += " dot";
       el.innerHTML = "<i></i>";
     } else if(i % 5 === 0){
@@ -414,6 +441,11 @@
   var digital = document.getElementById("digital");
 
   function pad(n){ return n < 10 ? "0" + n : "" + n; }
+  function ordinal(n){
+    var v = n % 100, d = n % 10;
+    if (v >= 11 && v <= 13) return "th";
+    return d === 1 ? "st" : d === 2 ? "nd" : d === 3 ? "rd" : "th";
+  }
 
   function checkNetworkStatus() {
     var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -444,6 +476,14 @@
     var h24 = now.getHours();
     var h12 = h24 % 12; if(!h12) h12 = 12;
     digital.textContent = h12 + ":" + pad(now.getMinutes());
+
+    // day of the month on the bezel (changes itself at midnight)
+    var day = now.getDate();
+    if (day !== lastDay) {
+      lastDay = day;
+      dateNum.textContent = day;
+      dateSuf.textContent = ordinal(day);
+    }
 
     // Solar Terminator orbital shadow rotation (24-hour cycle mapped to 360 degrees)
     var totalHours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
