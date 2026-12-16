@@ -288,13 +288,41 @@
   .hour-marks .hm b {
     display:block; margin:10px auto 0; background:var(--yellow);
   }
-  .hour-marks .hm.dot b { width:10px; height:10px; border-radius:50%; }
-  .hour-marks .hm.bat b { width:18px; height:8px; border-radius:1px; }
+  /* every dial marker is white with a thin dark outline, the same look as the "Morningstar" text,
+     plus soft silver shading so it still reads as a raised marker */
+  .hour-marks .hm.dot b {
+    width:10px; height:10px; border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0, #ffffff 40%, #e6e9ed 70%, #b9bfc7 100%);
+    box-shadow:
+      0 0 0 .75px rgba(0,0,0,.6),
+      0 0 1px rgba(0,0,0,.65),
+      0 0 3px rgba(0,0,0,.3),
+      inset 0 -1px 1px rgba(0,0,0,.18);
+  }
+  .hour-marks .hm.bat b {
+    width:18px; height:8px; border-radius:1px;
+    background: linear-gradient(180deg, #c3c8ce 0%, #ffffff 24%, #ffffff 50%, #eef0f3 72%, #aeb4bc 100%);
+    box-shadow:
+      0 0 0 .75px rgba(0,0,0,.6),
+      0 0 1px rgba(0,0,0,.65),
+      0 0 3px rgba(0,0,0,.3),
+      inset 0 -1px 0 rgba(0,0,0,.18);
+  }
+  /* 10, 20, 40, 50 second bars: same size and direction as the bezel's large bars */
+  .hour-marks .hm.bar b {
+    width:8px; height:18px; border-radius:1px;
+    background: linear-gradient(90deg, #c3c8ce 0%, #ffffff 24%, #ffffff 50%, #eef0f3 72%, #aeb4bc 100%);
+    box-shadow:
+      0 0 0 .75px rgba(0,0,0,.6),
+      0 0 1px rgba(0,0,0,.65),
+      0 0 3px rgba(0,0,0,.3),
+      inset 0 -1px 0 rgba(0,0,0,.18);
+  }
+  .hour-marks .hm.tri { filter: drop-shadow(0 0 .75px rgba(0,0,0,.75)) drop-shadow(0 0 1px rgba(0,0,0,.5)); }
   .hour-marks .hm.tri b {
-    width:0; height:0; background:none;
-    border-left:7px solid transparent;
-    border-right:7px solid transparent;
-    border-bottom:12px solid var(--yellow);
+    width:14px; height:12px;
+    background: linear-gradient(90deg, #ffffff 0 50%, #d2d6dc 50% 100%);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
   }
   .brand {
     position:absolute; left:50%; top:28%;
@@ -429,9 +457,10 @@
 
   for(var h = 0; h < 12; h++){
     var hm = document.createElement("div");
-    hm.className = "hm " + (h === 0 ? "tri" : (h === 3 || h === 9 ? "bat" : "dot"));
+    hm.className = "hm " + (h === 0 ? "tri" : (h === 3 || h === 9 ? "bat" : (h === 2 || h === 4 || h === 8 || h === 10 ? "bar" : "dot")));
     hm.style.transform = "rotate(" + (h * 30) + "deg)";
     hm.innerHTML = "<b></b>";
+    if (hm.className.indexOf("dot") > -1) hm.firstChild.style.transform = "rotate(" + (-h * 30) + "deg)";   // consistent top-left light
     hours.appendChild(hm);
   }
 
