@@ -965,6 +965,53 @@
 
 <!-- IQX watch: end -->
 
+<!-- IQX document: start -->
+<style>
+  .iqx-doc { position: relative; z-index: 1; width: 100%; max-width: 380px; margin: 0 auto 28px; text-align: center; font-family: "Courier New", Courier, monospace; }
+  .iqx-doc-card {
+    background: transparent; border: 1px solid rgba(0,0,0,.12); border-top: 3px solid #3df0d6;
+    border-radius: 10px; padding: 14px 16px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.08);
+  }
+  .iqx-doc-kicker { margin: 0 0 5px; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #6a7078; }
+  .iqx-doc-title { margin: 0 0 3px; padding: 0; border: 0; font: 700 15px/1.25 Georgia, "Times New Roman", serif; color: #1f2d5a; }
+  .iqx-doc-sub { margin: 0 0 8px; font: italic 12px/1.35 Georgia, "Times New Roman", serif; color: #3b5a96; }
+  .iqx-doc-meta { margin: 0 0 11px; font-size: 10px; color: #6a7078; }
+  .iqx-doc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .iqx-doc-btn {
+    display: inline-block; padding: 7px 13px; border-radius: 6px; font: 700 11px/1 "Courier New", Courier, monospace;
+    text-decoration: none; border: 1px solid #1a1a1a; color: #1a1a1a; background: #fff;
+  }
+  .iqx-doc-btn.primary { background: #1a1a1a; color: #fff; }
+  .iqx-doc-btn:hover { background: #3df0d6; border-color: #1a1a1a; color: #1a1a1a; }
+  .iqx-doc-embed { margin-top: 8px; }
+  .iqx-doc-embed summary { cursor: pointer; font-size: 11px; color: #1a1a1a; padding: 5px 0; }
+  /* once opened, the viewer widens (centered on the card) so the pages stay readable */
+  .iqx-doc-embed iframe {
+    display: block; width: min(720px, 92vw); margin-left: 50%; transform: translateX(-50%);
+    height: 80vh; min-height: 480px; max-height: 900px;
+    border: 1px solid rgba(0,0,0,.15); border-radius: 6px; background: #fff;
+  }
+  /* phones and tablets: in-page PDF viewers usually show only the first page, so use the buttons instead */
+  @media (hover: none) and (pointer: coarse) { .iqx-doc-embed { display: none; } }
+</style>
+
+<section class="iqx-doc" id="iqx-doc" aria-label="Assessment document">
+  <div class="iqx-doc-card">
+    <p class="iqx-doc-kicker">Open-source assessment &middot; January 2027</p>
+    <h2 class="iqx-doc-title">Bulk Sensitive Data, Dual-Use Compute, and Military-Civil Fusion</h2>
+    <p class="iqx-doc-sub">Collection Surfaces and the Limits of the Open-Source Record</p>
+    <p class="iqx-doc-meta">Tristan Leighton &middot; PDF &middot; 25 pages &middot; 0.7 MB &middot; ID 8d76a05bf023</p>
+    <div class="iqx-doc-actions">
+      <a class="iqx-doc-btn primary" href="{{ "/assets/BSD2UC-0127FA.pdf" | relative_url }}" target="_blank" rel="noopener">Read PDF</a>
+    </div>
+    <details class="iqx-doc-embed">
+      <summary>Read it here on the page</summary>
+      <iframe src="{{ "/assets/BSD2UC-0127FA.pdf" | relative_url }}#view=FitH&toolbar=0&navpanes=0" title="Bulk Sensitive Data, Dual-Use Compute, and Military-Civil Fusion (PDF)" loading="lazy"></iframe>
+    </details>
+  </div>
+</section>
+<!-- IQX document: end -->
+
       {{ content }}
 
       {% if site.github.private != true and site.github.license %}
