@@ -8,6 +8,65 @@
 {% seo %}
     <link rel="stylesheet" href="{{ "/assets/css/style.css?v=" | append: site.github.build_revision | relative_url }}">
     {% include head-custom.html %}
+    <style>
+      /* NIGHT MODE: Space Blue (#15263b) page with Harbor Gray (#ebebeb) and Smoke Gray (#adadad) text; the day look is untouched */
+      html, body { transition: background-color 1.5s ease; }
+      html.iqx-night { color-scheme: dark; }
+      html.iqx-night, html.iqx-night body { background: #15263b !important; }
+
+      /* page text */
+      html.iqx-night .markdown-body .iqx-content { color: #ebebeb; }
+      html.iqx-night .markdown-body .iqx-content h1,
+      html.iqx-night .markdown-body .iqx-content h2,
+      html.iqx-night .markdown-body .iqx-content h3 { color: #ebebeb; }
+      html.iqx-night .markdown-body .iqx-content h2 { border-bottom-color: rgba(255,255,255,.16); }
+      html.iqx-night .markdown-body .iqx-content h4,
+      html.iqx-night .markdown-body .iqx-content h5,
+      html.iqx-night .markdown-body .iqx-content h6 { color: #adadad; }
+      html.iqx-night .markdown-body .iqx-content a { color: #ebebeb; }
+      html.iqx-night .markdown-body .iqx-content a:hover { background: #3df0d6; color: #15263b; }
+      html.iqx-night .markdown-body .iqx-content blockquote { color: #adadad; }
+      html.iqx-night .markdown-body .iqx-content code,
+      html.iqx-night .markdown-body .iqx-content pre,
+      html.iqx-night .markdown-body .iqx-content kbd { color: #ebebeb; background: rgba(255,255,255,.08); }
+      html.iqx-night .markdown-body .iqx-content th,
+      html.iqx-night .markdown-body .iqx-content small,
+      html.iqx-night .markdown-body .iqx-content figcaption { color: #adadad; }
+      html.iqx-night .markdown-body .iqx-content table th,
+      html.iqx-night .markdown-body .iqx-content table td { border-color: rgba(255,255,255,.16); background: transparent; }
+      html.iqx-night .markdown-body .iqx-content table tr { background: transparent; border-top-color: rgba(255,255,255,.16); }
+      html.iqx-night .markdown-body .footer { color: #adadad !important; border-color: rgba(255,255,255,.16) !important; }
+      html.iqx-night .markdown-body .footer a { color: #ebebeb; }
+
+      /* document card */
+      html.iqx-night .iqx-doc-card { border-color: rgba(255,255,255,.18); border-top-color: #3df0d6; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+      html.iqx-night .iqx-doc-kicker,
+      html.iqx-night .iqx-doc-meta { color: #adadad; }
+      html.iqx-night .iqx-doc-title { color: #ebebeb; }
+      html.iqx-night .iqx-doc-sub { color: #adadad; }
+      html.iqx-night .iqx-doc-btn { background: transparent; color: #ebebeb; border-color: rgba(255,255,255,.55); }
+      html.iqx-night .iqx-doc-btn.primary { background: #3df0d6; color: #15263b; border-color: #3df0d6; }
+      html.iqx-night .iqx-doc-btn:hover { background: #ffffff; color: #15263b; border-color: #ffffff; }
+      html.iqx-night .iqx-doc-embed summary { color: #ebebeb; }
+      html.iqx-night .iqx-doc-embed iframe { border-color: rgba(255,255,255,.2); }
+    </style>
+    <script>
+      /* DAY / NIGHT: night is 7 pm to 6 am on the visitor's own clock (change the two hours to taste) */
+      (function () {
+        var NIGHT_START = 19, NIGHT_END = 6;
+        var root = document.documentElement;
+        function apply() {
+          var h = new Date().getHours();
+          var night = h >= NIGHT_START || h < NIGHT_END;
+          root.classList.toggle("iqx-night", night);
+          var m = document.querySelector('meta[name="theme-color"]');   // tints the phone's browser bar too
+          if (!m) { m = document.createElement("meta"); m.name = "theme-color"; document.head.appendChild(m); }
+          m.content = night ? "#15263b" : "#ffffff";
+        }
+        apply();
+        setInterval(apply, 60000);
+      })();
+    </script>
   </head>
   <body>
     <div class="container-lg px-3 my-5 markdown-body">
@@ -693,6 +752,8 @@
     var K = Math.max(w, h) * 0.62 / 90;                                   // pixels per degree from the pole
     var cx = w / 2, cy = h * 0.5 - Math.min(160, (window.pageYOffset || 0) * 0.04);   // slight parallax on scroll
     var L = sidereal();
+    var night = document.documentElement.classList.contains("iqx-night");
+    var ink = night ? "190,215,255" : "20,70,95";   // pale blue-white at night
     function at(s) {
       var t = (s[0] - L) * RAD, r = (90 - s[1]) * K;
       return [cx + r * Math.sin(t), cy - r * Math.cos(t)];
@@ -702,7 +763,7 @@
     ctx.globalCompositeOperation = "destination-over";                    // paints behind the mesh and radar
     ctx.font = "9px 'Courier New', monospace";
     ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(20,70,95,0.13)";
+    ctx.fillStyle = "rgba(" + ink + "," + (night ? 0.16 : 0.13) + ")";
     for (i = 0; i < CONS.length; i++) {
       c = CONS[i];
       pts = c.s.map(at);
@@ -722,9 +783,9 @@
       stars.moveTo(a[0] + 1.1, a[1]); stars.arc(a[0], a[1], 1.1, 0, TAU);
     }
     ctx.lineWidth = 0.8;
-    ctx.strokeStyle = "rgba(20,70,95,0.10)";
+    ctx.strokeStyle = "rgba(" + ink + "," + (night ? 0.12 : 0.10) + ")";
     ctx.stroke(lines);
-    ctx.fillStyle = "rgba(20,70,95,0.30)";
+    ctx.fillStyle = "rgba(" + ink + "," + (night ? 0.38 : 0.30) + ")";
     ctx.fill(stars);
     ctx.restore();
   }
@@ -862,8 +923,8 @@
   if (!dial || !text || dial.dataset.led) return;
   dial.dataset.led = "1";
 
-  var RED = "255,40,40";      // 12am to 12pm: shot-clock red
-  var NAVY = "22,44,128";     // 12pm to 12am: navy blue
+  var RED = "255,40,40";      // night (Space Blue page): shot-clock red
+  var NAVY = "22,44,128";     // day (light page): navy blue
   var PANEL = false;          // false = transparent, dots sit right on the dial. true = black display panel
   var GHOST = "100,110,135";  // unlit dots, faintly visible like on the real board
   var GHOST_ALPHA = PANEL ? 0.32 : 0.16;   // 0 hides the unlit dots
@@ -930,8 +991,8 @@
     var d = new Date();
     var h = d.getHours() % 12 || 12, m = d.getMinutes();
     var colon = BLINK ? d.getMilliseconds() < 500 : true;
-    var pm = d.getHours() >= 12;              // noon to midnight = navy, midnight to noon = red
-    var ink = pm ? NAVY : RED;
+    var night = document.documentElement.classList.contains("iqx-night");   // follows the page's day / night switch
+    var ink = night ? RED : NAVY;
     var id = h + ":" + m + colon + ink;
     if (id === last) return;
     last = id;
@@ -954,7 +1015,7 @@
     ctx.clearRect(0, 0, W, H);
     if (GHOST_ALPHA > 0) paint(off, R_OFF, "rgba(" + GHOST + "," + GHOST_ALPHA + ")", null);
     paint(on, R_ON, "rgb(" + ink + ")", "rgba(" + ink + ",0.7)");
-    paint(on, 0.34 * SCALE, pm ? "rgba(190,210,255,0.8)" : "rgba(255,235,225,0.8)", null);         // bright centre of each LED
+    paint(on, 0.34 * SCALE, night ? "rgba(255,235,225,0.8)" : "rgba(190,210,255,0.8)", null);         // bright centre of each LED
   }
 
   render();
@@ -1012,7 +1073,35 @@
 </section>
 <!-- IQX document: end -->
 
+      <style>
+        /* page text styled to match the document card: Georgia serif in navy / dark ink, Courier for small print, teal accents */
+        .markdown-body .iqx-content { font-family: Georgia, "Times New Roman", serif; color: #1a1a1a; }
+        .markdown-body .iqx-content h1,
+        .markdown-body .iqx-content h2,
+        .markdown-body .iqx-content h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: #1f2d5a; }
+        .markdown-body .iqx-content h1 { border-bottom: 2px solid #3df0d6; }
+        .markdown-body .iqx-content h2 { border-bottom: 1px solid rgba(0,0,0,.12); }
+        .markdown-body .iqx-content h4,
+        .markdown-body .iqx-content h5,
+        .markdown-body .iqx-content h6 { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: #3b5a96; }
+        .markdown-body .iqx-content a { color: #3b5a96; text-decoration: underline; text-decoration-color: #3df0d6; text-underline-offset: 3px; }
+        .markdown-body .iqx-content a:hover { background: #3df0d6; color: #1a1a1a; text-decoration: none; }
+        .markdown-body .iqx-content blockquote { font-style: italic; color: #3b5a96; border-left: 3px solid #3df0d6; }
+        .markdown-body .iqx-content hr { height: 1px; background: rgba(61,240,214,.8); border: 0; }
+        .markdown-body .iqx-content code,
+        .markdown-body .iqx-content pre,
+        .markdown-body .iqx-content kbd { font-family: "Courier New", Courier, monospace; color: #1a1a1a; }
+        .markdown-body .iqx-content th { font-family: "Courier New", Courier, monospace; font-size: .75em; letter-spacing: .1em; text-transform: uppercase; color: #6a7078; }
+        .markdown-body .iqx-content table th,
+        .markdown-body .iqx-content table td { border-color: rgba(0,0,0,.12); }
+        .markdown-body .iqx-content small,
+        .markdown-body .iqx-content figcaption { font-family: "Courier New", Courier, monospace; color: #6a7078; }
+        .markdown-body .footer { font-family: "Courier New", Courier, monospace; font-size: 11px; color: #6a7078 !important; border-color: rgba(0,0,0,.12) !important; }
+        .markdown-body .footer a { color: #3b5a96; }
+      </style>
+      <div class="iqx-content">
       {{ content }}
+      </div>
 
       {% if site.github.private != true and site.github.license %}
       <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
