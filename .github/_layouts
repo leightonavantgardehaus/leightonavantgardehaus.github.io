@@ -1099,7 +1099,7 @@
     border-radius: 7px; padding: 9px 11px 8px; box-shadow: 0 3px 10px rgba(0,0,0,.08);
   }
   .iqx-doc-kicker { margin: 0 0 3px; font-size: 7px; letter-spacing: .1em; text-transform: uppercase; color: #6a7078; }
-  .iqx-doc-title { margin: 0 0 2px; padding: 0; border: 0; font: 700 11px/1.25 Georgia, "Times New Roman", serif; color: #1f2d5a; }
+  .iqx-doc-title { margin: 0 0 2px; padding: 0; border: 0; font: 700 8px/1.25 Georgia, "Times New Roman", serif; color: #1f2d5a; }
   .iqx-doc-sub { margin: 0 0 5px; font: italic 9px/1.3 Georgia, "Times New Roman", serif; color: #3b5a96; }
   .iqx-doc-meta { margin: 0 0 7px; font-size: 7.5px; color: #6a7078; }
   .iqx-doc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -1132,9 +1132,9 @@
 
 <section class="iqx-doc" id="iqx-doc" aria-label="Assessment document">
   <div class="iqx-doc-card">
-    <p class="iqx-doc-kicker">Open-source assessment &middot; January 2027</p>
-    <h2 class="iqx-doc-title">Bulk Sensitive Data, Dual-Use Compute, and Military-Civil Fusion</h2>
-    <p class="iqx-doc-sub">Collection Surfaces and the Limits of the Open-Source Record</p>
+    <p class="iqx-doc-kicker">Open-Source &middot; IQX</p>
+    <h2 class="iqx-doc-title">January 2027 Assessment</h2>
+    <p class="iqx-doc-sub">Bulk Sensitive Data, Dual-Use Compute, and Military-Civil Fusion</p>
     <p class="iqx-doc-meta">Tristan Leighton &middot; PDF &middot; 25 pages &middot; 0.7 MB &middot; ID 8d76a05bf023</p>
     <p class="iqx-doc-hash" id="iqx-doc-hash" data-sha256="f602fe1135ae847fd36d4f6d26cb482d11945b174685841d759e6705a99ced82"><span title="SHA-256 fingerprint of the PDF: f602fe1135ae847fd36d4f6d26cb482d11945b174685841d759e6705a99ced82">SHA-256 f602fe11&hellip;a99ced82</span><button type="button" class="iqx-doc-verify" id="iqx-doc-verify">Verify</button></p>
     <p class="iqx-doc-result" id="iqx-doc-result" role="status" aria-live="polite"></p>
