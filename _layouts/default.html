@@ -49,7 +49,30 @@
       html.iqx-night .iqx-doc-btn:hover { background: #ffffff; color: #15263b; border-color: #ffffff; }
       html.iqx-night .iqx-doc-embed summary { color: #ebebeb; }
       html.iqx-night .iqx-doc-embed iframe { border-color: rgba(255,255,255,.2); }
+      html.iqx-night .iqx-doc-hash,
+      html.iqx-night .iqx-doc-result { color: #adadad; }
+      html.iqx-night .iqx-doc-verify { color: #ebebeb; border-color: rgba(255,255,255,.55); }
+      html.iqx-night .iqx-doc-verify:hover { background: #3df0d6; color: #15263b; border-color: #3df0d6; }
+      html.iqx-night .iqx-doc-result.ok { color: #3df0d6; }
+      html.iqx-night .iqx-doc-result.bad { color: #ff7b7b; }
     </style>
+    <script>
+      /* PAUSE WHAT NOBODY SEES: shared state the animation loops check, so the watch stops animating
+         when the tab is hidden or the watch has scrolled off-screen, and picks up again when it returns */
+      (function () {
+        var Q = window.IQX = { hidden: document.hidden, watchVisible: true, resume: [] };
+        function wake() { if (!Q.hidden) for (var i = 0; i < Q.resume.length; i++) Q.resume[i](); }
+        document.addEventListener("visibilitychange", function () { Q.hidden = document.hidden; wake(); });
+        document.addEventListener("DOMContentLoaded", function () {
+          var w = document.getElementById("iqx-watch");
+          if (!w || !("IntersectionObserver" in window)) return;
+          new IntersectionObserver(function (e) {
+            Q.watchVisible = e[e.length - 1].isIntersecting;
+            wake();
+          }, { rootMargin: "120px" }).observe(w);
+        });
+      })();
+    </script>
     <script>
       /* DAY / NIGHT: night is 7 pm to 6 am on the visitor's own clock (change the two hours to taste) */
       (function () {
@@ -94,6 +117,7 @@
   var w = 0;
   var h = 0;
   var dpr = 1;
+  var head = new Int32Array(0), next = new Int32Array(0), cols = 0, rows = 0;   // neighbour grid (see frame)
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 4);
@@ -114,6 +138,11 @@
         vy: (Math.random() - 0.5) * 0.28
       });
     }
+    // grid for neighbour lookups: one cell per 150px, the distance at which two nodes stop connecting
+    cols = Math.ceil(w / 150) + 1;
+    rows = Math.ceil(h / 150) + 1;
+    head = new Int32Array(cols * rows);
+    next = new Int32Array(nodes.length);
   }
 
   function frame() {
@@ -125,30 +154,49 @@
     var nodeColor = isSlow ? "rgba(255,100,100,0.9)" : "rgba(61,240,214,0.9)";
     var lineColor = isSlow ? "rgba(255,100,100," : "rgba(61,240,214,";
 
-    for (var i = 0; i < nodes.length; i++) {
-      var a = nodes[i];
+    var i, j, a, b, dx, dy, d, gx, gy, x0, x1, y0, y1, cx, cy;
+
+    // 1) move every node and drop it into the grid
+    head.fill(-1);
+    for (i = 0; i < nodes.length; i++) {
+      a = nodes[i];
       a.x += a.vx;
       a.y += a.vy;
       if (a.x < 0 || a.x > w) a.vx *= -1;
       if (a.y < 0 || a.y > h) a.vy *= -1;
-      
+      a.gx = Math.min(cols - 1, Math.max(0, (a.x / max) | 0));
+      a.gy = Math.min(rows - 1, Math.max(0, (a.y / max) | 0));
+      next[i] = head[a.gx + a.gy * cols];
+      head[a.gx + a.gy * cols] = i;
+    }
+
+    // 2) draw each node, then only test it against the nodes in its own and the 8 surrounding cells
+    for (i = 0; i < nodes.length; i++) {
+      a = nodes[i];
       ctx.beginPath();
       ctx.fillStyle = nodeColor;
       ctx.arc(a.x, a.y, 1.25, 0, Math.PI * 2);
       ctx.fill();
 
-      for (var j = i + 1; j < nodes.length; j++) {
-        var b = nodes[j];
-        var dx = a.x - b.x;
-        var dy = a.y - b.y;
-        var d = Math.sqrt(dx * dx + dy * dy);
-        if (d < max) {
-          ctx.beginPath();
-          ctx.strokeStyle = lineColor + (1 - d / max) * 0.32 + ")";
-          ctx.lineWidth = 1;
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
+      x0 = Math.max(0, a.gx - 1); x1 = Math.min(cols - 1, a.gx + 1);
+      y0 = Math.max(0, a.gy - 1); y1 = Math.min(rows - 1, a.gy + 1);
+      for (cy = y0; cy <= y1; cy++) {
+        for (cx = x0; cx <= x1; cx++) {
+          for (j = head[cx + cy * cols]; j !== -1; j = next[j]) {
+            if (j <= i) continue;               // each pair once
+            b = nodes[j];
+            dx = a.x - b.x;
+            dy = a.y - b.y;
+            d = Math.sqrt(dx * dx + dy * dy);
+            if (d < max) {
+              ctx.beginPath();
+              ctx.strokeStyle = lineColor + (1 - d / max) * 0.32 + ")";
+              ctx.lineWidth = 1;
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+          }
         }
       }
     }
@@ -550,7 +598,7 @@
     }
   }
 
-  function tick(){
+  function paint(){
     var now = new Date();
     var s = now.getSeconds() + now.getMilliseconds() / 1000;
     var m = now.getMinutes() + s / 60;
@@ -577,11 +625,19 @@
     var totalHours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
     var orbitalAngle = (totalHours / 24) * 360;
     solarTerminator.style.transform = "rotate(" + orbitalAngle + "deg)";
+  }
 
+  // animate only while the tab is visible and the watch is on screen; the hands are recomputed from the clock on resume
+  var Q = window.IQX || { hidden: false, watchVisible: true, resume: [] }, running = false;
+  function tick(){
+    if (Q.hidden || !Q.watchVisible) { running = false; return; }
+    paint();
     requestAnimationFrame(tick);
   }
-  
-  tick();
+  function start(){ if (!running) { running = true; requestAnimationFrame(tick); } }
+  Q.resume.push(start);
+  paint();
+  start();
   
   setInterval(checkNetworkStatus, 5000);
   checkNetworkStatus();
@@ -891,12 +947,18 @@
     dotsOf(stars, WHITE, 1.5 * s);
   }
 
-  function loop(ms) { draw(ms / 1000 * 0.9); requestAnimationFrame(loop); }
+  var Q = window.IQX || { hidden: false, watchVisible: true, resume: [] }, running = false;
+  function loop(ms) {
+    if (Q.hidden || !Q.watchVisible) { running = false; return; }
+    draw(ms / 1000 * 0.9);
+    requestAnimationFrame(loop);
+  }
+  function start() { if (!running) { running = true; requestAnimationFrame(loop); } }
   function resize() { size(); if (still) draw(0); }
 
   size();
   window.addEventListener("resize", resize);
-  if (still) draw(0); else requestAnimationFrame(loop);
+  if (still) draw(0); else { Q.resume.push(start); start(); }
 })();
 </script>
 
@@ -987,7 +1049,9 @@
     ctx.restore();
   }
 
-  function render() {
+  var Q = window.IQX || { hidden: false, watchVisible: true, resume: [] };
+  function render(force) {
+    if (!force && (Q.hidden || !Q.watchVisible)) return;
     var d = new Date();
     var h = d.getHours() % 12 || 12, m = d.getMinutes();
     var colon = BLINK ? d.getMilliseconds() < 500 : true;
@@ -1018,8 +1082,8 @@
     paint(on, 0.34 * SCALE, night ? "rgba(255,235,225,0.8)" : "rgba(190,210,255,0.8)", null);         // bright centre of each LED
   }
 
-  render();
-  setInterval(render, 250);
+  render(true);
+  setInterval(function () { render(); }, 250);
 })();
 </script>
 
@@ -1053,6 +1117,15 @@
     height: 80vh; min-height: 480px; max-height: 900px;
     border: 1px solid rgba(0,0,0,.15); border-radius: 6px; background: #fff;
   }
+  .iqx-doc-hash { margin: 0 0 6px; font-size: 7px; color: #6a7078; }
+  .iqx-doc-verify { margin-left: 5px; padding: 2px 6px; font: 700 7px/1 "Courier New", Courier, monospace; color: #1f2d5a; background: transparent; border: 1px solid #1f2d5a; border-radius: 4px; cursor: pointer; }
+  .iqx-doc-verify:hover { background: #3df0d6; }
+  .iqx-doc-verify:disabled { opacity: .5; cursor: default; }
+  .iqx-doc-result { margin: 0 0 6px; font-size: 7px; line-height: 1.35; color: #6a7078; }
+  .iqx-doc-result:empty { display: none; }
+  .iqx-doc-result.ok { color: #0e6f63; }
+  .iqx-doc-result.bad { color: #c62a38; }
+  .iqx-doc-full { display: block; margin-top: 2px; font-size: 6px; word-break: break-all; opacity: .85; }
   /* phones and tablets: in-page PDF viewers usually show only the first page, so use the buttons instead */
   @media (hover: none) and (pointer: coarse) { .iqx-doc-embed { display: none; } }
 </style>
@@ -1063,6 +1136,8 @@
     <h2 class="iqx-doc-title">Bulk Sensitive Data, Dual-Use Compute, and Military-Civil Fusion</h2>
     <p class="iqx-doc-sub">Collection Surfaces and the Limits of the Open-Source Record</p>
     <p class="iqx-doc-meta">Tristan Leighton &middot; PDF &middot; 25 pages &middot; 0.7 MB &middot; ID 8d76a05bf023</p>
+    <p class="iqx-doc-hash" id="iqx-doc-hash" data-sha256="f602fe1135ae847fd36d4f6d26cb482d11945b174685841d759e6705a99ced82"><span title="SHA-256 fingerprint of the PDF: f602fe1135ae847fd36d4f6d26cb482d11945b174685841d759e6705a99ced82">SHA-256 f602fe11&hellip;a99ced82</span><button type="button" class="iqx-doc-verify" id="iqx-doc-verify">Verify</button></p>
+    <p class="iqx-doc-result" id="iqx-doc-result" role="status" aria-live="polite"></p>
     <div class="iqx-doc-actions">
       <a class="iqx-doc-btn primary" href="{{ "/assets/BSD2UC-0127FA.pdf" | relative_url }}" target="_blank" rel="noopener">Read PDF</a>
     </div>
@@ -1072,6 +1147,42 @@
     </details>
   </div>
 </section>
+<script>
+/* VERIFY: hashes the PDF in the visitor's own browser (Web Crypto) and compares it with the fingerprint shown on the card */
+(function () {
+  var box = document.getElementById("iqx-doc-hash");
+  var btn = document.getElementById("iqx-doc-verify");
+  var out = document.getElementById("iqx-doc-result");
+  var link = document.querySelector(".iqx-doc-btn.primary");
+  if (!box || !btn || !out || !link) return;
+  var expected = box.getAttribute("data-sha256").toLowerCase();
+  if (!(window.crypto && crypto.subtle)) { btn.hidden = true; return; }
+  function show(cls, msg, hex) {
+    out.className = "iqx-doc-result " + cls;
+    out.textContent = msg;
+    if (hex) {
+      var full = document.createElement("span");
+      full.className = "iqx-doc-full";
+      full.textContent = hex;
+      out.appendChild(full);
+    }
+  }
+  btn.addEventListener("click", function () {
+    btn.disabled = true;
+    show("", "Checking\u2026");
+    fetch(link.href, { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
+      .then(function (buf) { return crypto.subtle.digest("SHA-256", buf); })
+      .then(function (digest) {
+        var hex = Array.prototype.map.call(new Uint8Array(digest), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+        if (hex === expected) show("ok", "\u2713 Verified: this file matches the published fingerprint.", hex);
+        else show("bad", "\u2717 Does not match the published fingerprint.", hex);
+      })
+      .catch(function () { show("bad", "Couldn\u2019t check (offline or blocked)."); })
+      .then(function () { btn.disabled = false; });
+  });
+})();
+</script>
 <!-- IQX document: end -->
 
       <style>
